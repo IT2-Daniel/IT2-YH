@@ -1,0 +1,60 @@
+
+name: Bygg programmet
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  APP_NAME: platformer
+  ENTRY: release/platformer_wip.py
+  MODE: vindu
+
+jobs:
+  build:
+    name: Bygg (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows
+          - os: macos-latest
+            label: Mac
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer bibliotek
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+          python -m pip install -r release/requirements.txt
+
+      - name: Bygg program
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pyinstaller --noconfirm --onefile --windowed --name "$APP_NAME" "$ENTRY"
+            mkdir -p release-files
+            cp "dist/$APP_NAME.exe" "release-files/$APP_NAME-windows.exe"
+          else
+            pyinstaller --noconfirm --windowed --name "$APP_NAME" "$ENTRY"
+            ditto -c -k --keepParent "dist/$APP_NAME.app" "release-files/$APP_NAME-mac.zip"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: platformer-${{ matrix.label }}
+          path: release-files/*
+          if-no-files-found: error
