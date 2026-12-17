@@ -164,7 +164,8 @@ def update():
     player1.update()
 
     for enemy in enemies:
-        enemy.move()
+        if held_keys=="n":
+            enemy.move()
   
 
 
